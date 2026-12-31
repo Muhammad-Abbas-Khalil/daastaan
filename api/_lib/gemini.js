@@ -32,58 +32,78 @@ function readJson(text) {
   return JSON.parse(text.slice(start, end + 1));
 }
 
+const wait = ms => new Promise(done => setTimeout(done, ms));
+
+// Asks one model. Returns { data, model }, or throws. An AppError means that no other model would do better.
+async function askModel(model, bodies, { key, check, deadline, stop, note }) {
+  for (const body of bodies) {
+    const left = deadline - Date.now();
+    if (left < 1_000) throw new Error('out of time');
+    const res = await fetch(`${BASE}/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify(body),
+      signal: AbortSignal.any([stop, AbortSignal.timeout(left)]),
+    });
+
+    if (res.ok) {
+      const reply = await res.json();
+      const candidate = reply.candidates?.[0];
+      if (reply.promptFeedback?.blockReason || candidate?.finishReason === 'SAFETY') {
+        throw new AppError(422, 'The AI declined to write about that. Try wording it differently.');
+      }
+      const text = (candidate?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+      return { data: check(readJson(text)), model };
+    }
+
+    const problem = (await res.text()).slice(0, 400);
+    if (res.status === 401 || ([400, 403].includes(res.status) && /API[_ ]key/i.test(problem))) {
+      throw new AppError(500, 'Gemini did not accept the server’s API key. Check GEMINI_API_KEY in the hosting settings.');
+    }
+    if (res.status === 429) note.overQuota = true;
+    // 400 = it disliked the request format, so try a simpler one. Anything else = give up on this model.
+    if (res.status !== 400) throw new Error(`${res.status} ${problem}`);
+  }
+  throw new Error('refused every request format');
+}
+
 // Asks Gemini and returns { data, model }. `check` cleans the reply and throws if it is unusable.
-export async function askGemini({ system, prompt, schema, temperature = 0.4, image, check }) {
+// The free models are sometimes very slow. If one has not answered after `patience` milliseconds,
+// the next is asked as well, and the first usable answer wins.
+export async function askGemini({ system, prompt, schema, temperature = 0.4, image, check, patience = 15_000 }) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new AppError(500, 'The server has no Gemini API key yet. Add GEMINI_API_KEY in the hosting settings, then redeploy.');
 
-  const models = process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL, ...MODELS] : MODELS;
-  const deadline = Date.now() + 112_000;
-  let overQuota = false;
+  const models = [...new Set([process.env.GEMINI_MODEL, ...MODELS].filter(Boolean))];
+  const bodies = requestBodies({ system, prompt, schema, temperature, image });
+  const deadline = Date.now() + 112_000, stop = new AbortController(), note = { overQuota: false };
+  const running = new Set();
+  let answer, final;
 
-  for (const model of new Set(models)) {
-    for (const body of requestBodies({ system, prompt, schema, temperature, image })) {
-      const left = deadline - Date.now();
-      if (left < 5_000) throw new AppError(504, 'The AI took too long to answer. Try again.');
-
-      let res;
-      try {
-        res = await fetch(`${BASE}/models/${model}:generateContent`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-          body: JSON.stringify(body),
-          signal: AbortSignal.timeout(Math.min(left, 75_000)),
-        });
-      } catch { break; } // timed out or network trouble: next model
-
-      if (res.ok) {
-        const reply = await res.json().catch(() => ({}));
-        const candidate = reply.candidates?.[0];
-        if (reply.promptFeedback?.blockReason || candidate?.finishReason === 'SAFETY') {
-          throw new AppError(422, 'The AI declined to write about that. Try wording it differently.');
-        }
-        const text = (candidate?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
-        try {
-          return { data: check(readJson(text)), model };
-        } catch (e) {
-          if (e instanceof AppError) throw e;
-          console.warn(model, 'gave an unusable reply:', e.message);
-          break;
-        }
+  try {
+    for (const model of models) {
+      const attempt = askModel(model, bodies, { key, check, deadline, stop: stop.signal, note })
+        .then(a => { answer ??= a; }, e => {
+          if (e instanceof AppError) final ??= e;
+          else if (!stop.signal.aborted) console.warn(model, e.message);
+        })
+        .finally(() => running.delete(attempt));
+      running.add(attempt);
+      // Wait for this answer, but not for ever. If every model asked so far has failed, move on at once.
+      const until = Date.now() + patience;
+      while (!answer && !final && running.size && Date.now() < until) {
+        await Promise.race([...running, wait(until - Date.now())]);
       }
-
-      const problem = (await res.text()).slice(0, 400);
-      console.warn(model, res.status, problem);
-      if (res.status === 401 || ([400, 403].includes(res.status) && /API[_ ]key/i.test(problem))) {
-        throw new AppError(500, 'Gemini did not accept the server’s API key. Check GEMINI_API_KEY in the hosting settings.');
-      }
-      if (res.status === 429) overQuota = true;
-      if (res.status !== 400) break; // 400 = it disliked the request format, so try a simpler one
+      if (answer || final) break;
     }
-  }
-  throw overQuota
-    ? new AppError(429, 'The free AI quota is used up for the moment. Wait a minute and try again.')
-    : new AppError(502, 'The AI could not be reached. Try again in a moment.');
+    while (!answer && !final && running.size) await Promise.race(running);
+  } finally { stop.abort(); }
+
+  if (answer) return answer;
+  if (final) throw final;
+  if (note.overQuota) throw new AppError(429, 'The free AI quota is used up for the moment. Wait a minute and try again.');
+  if (Date.now() >= deadline - 1_000) throw new AppError(504, 'The AI took too long to answer. Try again.');
+  throw new AppError(502, 'The AI could not be reached. Try again in a moment.');
 }
 
 // Shared error handling for every endpoint.

@@ -6,7 +6,7 @@ const GOLD = { fill: '#f2b632', stroke: '#7a4a00', width: 2.200, strength: .8, z
 const FOES = ['#b8382a', '#8a3ea3', '#137a5e', '#2f6fb0', '#a45f00', '#b3245f', '#4f5d8f', '#6a7a1e'];
 const words = text => text.split(/\s+/).length;
 
-export function createFilm({ panel, life, curtain, map, fx, onClose, onSave, onToast }) {
+export function createFilm({ panel, life, curtain, map, fx, onClose, onSave, onFight, onToast }) {
   let power = null, land = null, story = null, trouble = '', mode = 'intro'; // intro, roll, scene, end, imagined
   let year = 0, index = -1, scene = -1, paused = false, runId = 0, area = [], foeColor = {}, timer = null;
 
@@ -60,9 +60,10 @@ export function createFilm({ panel, life, curtain, map, fx, onClose, onSave, onT
       const last = store.get('best.' + power.id, null);
       panel.innerHTML = `${close}<h2>${esc(power.name)}</h2>
         <p class="meta">${yearText(power.from)} to ${yearText(power.to)}${power.founder ? `<br>Founded by ${esc(power.founder)}` : ''}</p>
-        ${story ? `<p class="telling">${esc(story.opening)}</p>` : trouble ? `<div class="trouble"><p>${esc(trouble)}</p><button class="plain" data-do="retry">Try again</button></div>` : `<div class="writing" role="status"><i></i><p>The storyteller is preparing. The first telling takes 20 to 40 seconds.</p></div>`}
+        ${story ? `<p class="telling">${esc(story.opening)}</p>` : trouble ? `<div class="trouble"><p>${esc(trouble)}</p><button class="plain" data-do="retry">Try again</button></div>` : `<div class="writing" role="status"><i></i><p>The storyteller is preparing. The first telling can take a minute.</p></div>`}
         <div class="cta"><button class="go big" data-do="watch" ${story || trouble ? '' : 'disabled'}>${trouble && !story ? 'Watch the map without the story' : 'Watch the whole story'}</button>
-        <button class="go second" data-do="save" ${story ? '' : 'disabled'}>Save this empire${last ? ` (best: ${last > 0 ? '+' : ''}${last} years)` : ''}</button></div>`;
+        <button class="go second" data-do="save" ${story ? '' : 'disabled'}>Save this empire${last ? ` (best: ${last > 0 ? '+' : ''}${last} years)` : ''}</button></div>
+        <button class="plain versus" data-do="fight">Fight another empire</button>`;
     } else if (mode === 'roll' || mode === 'scene') {
       const s = story?.scenes[scene];
       panel.innerHTML = `${close}<div class="clock"><strong>${yearText(year)}</strong></div>
@@ -74,7 +75,7 @@ export function createFilm({ panel, life, curtain, map, fx, onClose, onSave, onT
     } else if (mode === 'end') {
       panel.innerHTML = `${close}<h2>Why it fell</h2>
         ${story ? `<ol class="causes">${story.causes.map((c, i) => `<li style="--i:${i}"><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></li>`).join('')}</ol>
-        <div class="challenge"><h3>Now you take the throne</h3><p>Pick any moment, give your orders, and see if the ${esc(power.name)} lives longer. You have three chances.</p><button class="go big" data-do="save">Save this empire</button></div>
+        <div class="challenge"><h3>Now you take the throne</h3><p>Pick any moment, give your orders, and see if the ${esc(power.name)} lives longer. You have three chances.</p><button class="go big" data-do="save">Save this empire</button><button class="plain versus" data-do="fight">Fight another empire</button></div>
         <h3>What it left behind</h3><ul class="legacy">${story.legacy.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
         <p class="source">Written by AI (${esc(story.model)}) ${story.source ? `from the Wikipedia article <a href="https://en.wikipedia.org/wiki/${encodeURIComponent(story.source.replace(/ /g, '_'))}" target="_blank" rel="noopener">${esc(story.source)}</a>` : 'without a source article, so take extra care'}. Check important facts before you rely on them.</p>` : ''}
         <button class="plain" data-do="watch">Watch it again</button>`;
@@ -173,6 +174,7 @@ export function createFilm({ panel, life, curtain, map, fx, onClose, onSave, onT
     else if (what === 'retry') { trouble = ''; drawPanel(); loadStory(power); }
     else if (what === 'watch') play();
     else if (what === 'save') onSave(power, story, land);
+    else if (what === 'fight') onFight(power);
     else if (what === 'next') { jump(scene + 1); }
     else if (what === 'back') onSave(power, story, land);
     else if (what === 'pause') { paused = !paused; sound.pause(paused); document.body.classList.toggle('paused', paused); e.target.textContent = paused ? 'Play' : 'Pause'; }

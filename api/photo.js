@@ -9,7 +9,7 @@ export default endpoint('POST', async (req, res) => {
   if (!/^[A-Za-z0-9+/]+=*$/.test(image)) throw new AppError(400, 'Choose a photo first.');
   if (image.length > 3_000_000) throw new AppError(413, 'That photo is too large. Try a smaller one.');
 
-  const { data } = await askGemini({ system: locateSystem, prompt: photoPrompt(powerNames), schema: photoSchema, temperature: 0.1, image, check: checkPlace });
+  const { data } = await askGemini({ system: locateSystem, prompt: photoPrompt(powerNames), schema: photoSchema, temperature: 0.1, patience: 10_000, image, check: checkPlace });
   const clues = clean(data.clues, 240);
   const mark = await toMark(data, `No historical place or painting was recognised. ${clues}`);
   res.setHeader('Cache-Control', 'no-store');

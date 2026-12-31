@@ -16,7 +16,7 @@ const flame = (x, s, i) => `<g transform="translate(${x} 0) scale(${s})"><g clas
 const coin = i => `<g class="coin" style="--i:${i}"><circle r="9" fill="${GOLD}" stroke="#7a4a00" stroke-width="2"/><path d="M-3-3h6v6h-6z" fill="none" stroke="#7a4a00" stroke-width="1.500"/></g>`;
 
 const PLAYS = {
-  battle: ({ outcome }) => `<g class="squad left ${outcome === 'lost' ? 'loses' : ''}">${army(GOLD, 'left')}</g><g class="squad right ${outcome === 'won' ? 'loses' : ''}">${army(FOE, 'right')}</g>${swords}${burst('spark a')}${burst('spark b', .7)}${burst('spark c', .8)}`,
+  battle: ({ outcome, colors = [GOLD, FOE] }) => `<g class="squad left ${outcome === 'lost' ? 'loses' : ''}">${army(colors[0], 'left')}</g><g class="squad right ${outcome === 'won' ? 'loses' : ''}">${army(colors[1], 'right')}</g>${swords}${burst('spark a')}${burst('spark b', .7)}${burst('spark c', .8)}`,
   conquest: () => `<g class="plant">${banner(0, GOLD, 1)}</g><ellipse class="thud" cy="24" rx="26" ry="8" fill="none" stroke="#fff" stroke-width="3"/>`,
   ruler: () => `<g class="rays">${Array.from({ length: 12 }, (_, i) => `<path transform="rotate(${i * 30})" d="M0-56L5-84H-5z" fill="${GOLD}"/>`).join('')}</g><circle r="48" fill="#101d4a" stroke="${GOLD}" stroke-width="5"/><circle r="40" fill="none" stroke="${GOLD}" stroke-width="1.500"/><g class="crowning" >${crown}</g>`,
   build: () => `<g class="raise"><path d="M-46 26v-44h92v44z" fill="#fbf5ea" stroke="#142457" stroke-width="2.500"/><path d="M-14 26V4q14-20 28 0v22z" fill="#1f3c88" stroke="#142457" stroke-width="2"/><path d="M-34 26V10q6-9 12 0v16zM22 26V10q6-9 12 0v16z" fill="#1f3c88"/><path d="M0-72C-4-54-30-46-26-18h52C30-46 4-54 0-72z" fill="${GOLD}" stroke="#142457" stroke-width="2.500"/><path d="M0-84v12" stroke="#142457" stroke-width="3"/><path d="M-60 26V-44h9V26zM51 26V-44h9V26z" fill="#fbf5ea" stroke="#142457" stroke-width="2.500"/><path d="M-62-44q6-16 13 0zM49-44q6-16 13 0z" fill="${GOLD}" stroke="#142457" stroke-width="2"/></g><path d="M-74 27H74" stroke="#142457" stroke-width="4" stroke-linecap="round"/>${burst('twinkle a', .35)}${burst('twinkle b', .28)}${burst('twinkle c', .4)}`,
@@ -24,6 +24,9 @@ const PLAYS = {
   crisis: () => `<g class="smoke">${[-26, 4, 30].map((x, i) => `<circle cx="${x}" cy="-50" r="${15 + i * 3}" style="--i:${i}"/>`).join('')}</g><g transform="translate(0 26)">${flame(-34, .9, 0)}${flame(0, 1.25, 1)}${flame(34, .8, 2)}</g>`,
   fall: () => `<g class="smoke">${[-30, 0, 32].map((x, i) => `<circle cx="${x}" cy="-44" r="${18 + i * 4}" style="--i:${i}"/>`).join('')}</g><g class="toppling">${crown}</g><path class="crack" d="M-64 34L-34 28-18 40 4 26 22 40 40 29 66 36" fill="none" stroke="#142457" stroke-width="4" stroke-linejoin="round"/>`,
 };
+
+// One of the plays on its own, for use away from the map.
+export const act = (kind, scene = {}) => `<div class="play ${kind}"><svg viewBox="-130 -100 260 160" width="260" height="160">${PLAYS[kind](scene)}</svg></div>`;
 
 /* ----- putting them on the map ----- */
 export function createFx({ root, stage, shade, map }) {

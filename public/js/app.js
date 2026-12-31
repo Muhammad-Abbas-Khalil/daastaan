@@ -6,6 +6,7 @@ import { createFx } from './fx.js';
 import { createFilm } from './film.js';
 import { createCouncil } from './council.js';
 import { createPhoto } from './photo.js';
+import { createClash } from './clash.js';
 import { fetchHistory, fetchPicture, locate, store, esc, yearText, calm } from './api.js';
 
 const $ = s => document.querySelector(s);
@@ -19,8 +20,13 @@ function toast(text) { const el = $('#toast'); el.textContent = text; el.classLi
 
 const map = await createMap({ canvas: $('#map'), overlay: $('#lands'), layer: $('#markers'), items, onOpen: open });
 const fx = createFx({ root: $('#fx'), stage: $('#stage'), shade: $('#shade'), map });
-const film = createFilm({ panel: $('#power'), life: $('#life'), curtain: $('#curtain'), map, fx, onClose: home, onToast: toast, onSave: (p, s, l) => { film.pauseForCouncil(); council.open(p, s, l); } });
+const film = createFilm({ panel: $('#power'), life: $('#life'), curtain: $('#curtain'), map, fx, onClose: home, onToast: toast, onSave: (p, s, l) => { film.pauseForCouncil(); council.open(p, s, l); }, onFight: p => openClash(p) });
 const council = createCouncil({ root: $('#council'), onToast: toast, onBack() { council.close(); film.resume(); }, onMap(b) { council.close(); film.imagine(b); } });
+const clash = createClash({ root: $('#clash'), panel: $('#war'), map, fx, onToast: toast, onHome: home, onMap() {
+  film.hide(); document.body.classList.add('in-power', 'in-war');
+  map.setInset(phone() ? { bottom: innerHeight * .5 } : { left: 440, bottom: 16 }); map.select(null); map.hideMarks(true);
+} });
+$('#to-clash').addEventListener('click', () => openClash());
 const photo = createPhoto({ dialog: $('#photo'), onFound: addMark });
 
 /* ---------- Moving between screens ---------- */
@@ -30,14 +36,15 @@ const link = id => window.history.replaceState(null, '', id ? '#' + id : locatio
 function open(item) { item.kind === 'power' ? openPower(item) : openPlace(item); }
 
 function openPower(p) {
-  closePlace(); council.close(); document.body.classList.add('in-power'); map.select(null);
+  closePlace(); council.close(); clash.close(); document.body.classList.remove('in-war'); document.body.classList.add('in-power'); map.select(null);
   map.setInset(phone() ? { bottom: innerHeight * .56 } : { left: 400, bottom: 112 });
   // While an empire is open, the map shows the places that stood on its land.
   map.setFilter(i => i.kind !== 'power' && (heldBy[i.id] || [i.power]).includes(p.id));
   link(p.id); film.open(p);
 }
+function openClash(p) { film.hide(); link(''); clash.open(p); }
 function home() {
-  closePlace(); council.close(); film.hide(); document.body.classList.remove('in-power');
+  closePlace(); council.close(); clash.close(); film.hide(); document.body.classList.remove('in-power', 'in-war');
   map.setInset({}); map.select(null); applyFilter(); map.goHome(); link('');
 }
 
@@ -148,7 +155,7 @@ $('#zoom').addEventListener('click', e => { const b = e.target.closest('button')
 
 addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.target === q || $('#photo').open) return;
-  if (council.isOpen()) $('#council [data-back]').click(); else if (place || document.body.classList.contains('in-power')) home();
+  if (council.isOpen()) $('#council [data-back]').click(); else if (clash.isOpen() || place || document.body.classList.contains('in-power')) home();
 });
 const linked = () => items.find(i => i.id === location.hash.slice(1));
 addEventListener('hashchange', () => { const i = linked(); if (i) open(i); });

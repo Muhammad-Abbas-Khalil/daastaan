@@ -10,7 +10,12 @@ async function call(url, options) {
 }
 const post = (url, body) => call(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
-export const fetchPower = id => call('/api/power?' + new URLSearchParams({ id }));
+// A story that Gemini has already written is opened from its saved copy. Otherwise it is asked for now.
+export async function fetchPower(id) {
+  const saved = await fetch(`data/stories/${id}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
+  return saved?.scenes?.length ? saved : call('/api/power?' + new URLSearchParams({ id }));
+}
+export const fight = (first, second, rules) => call('/api/clash?' + new URLSearchParams({ first, second, rules }));
 export const judge = body => post('/api/save', body);
 export const fetchHistory = i => call('/api/history?' + new URLSearchParams({ name: i.name, where: i.where, kind: i.kind, wiki: i.wiki || '' }));
 export const locate = q => call('/api/locate?' + new URLSearchParams({ q }));
