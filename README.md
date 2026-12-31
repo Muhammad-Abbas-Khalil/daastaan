@@ -1,77 +1,145 @@
-# Daastaan
+<p align="center">
+  <a href="https://daastaan-history.vercel.app"><img src="docs/cover.jpg" alt="Could you have saved this empire? The Mughal Empire as a block of gold, breaking apart" width="100%"></a>
+</p>
 
-Watch the great powers of history rise and fall on a living map. Then take the throne at any moment, give your own strategy, and an AI judge tells you whether you could have saved the empire.
+<h1 align="center">Daastaan</h1>
 
-- 39 powers, from the Indus Valley to the Sikh Empire, with their real land year by year
-- A film for each one: rulers, battles, conquests, inventions, crises and the fall
-- "Save this empire": three chances to change history
-- "Clash of empires": any two powers fight five rounds and a deciding battle on the map
-- Photo search: add a photo of a place or painting and the map flies to it
-- 115 historical places and paintings, each linked to the empires that held it
+<p align="center">
+  <b>An AI-powered living map of world history.</b><br>
+  Watch 39 empires rise and fall, then take the throne and try to change how it ends.
+</p>
 
-## Run it on a Mac
+<p align="center">
+  <a href="https://daastaan-history.vercel.app"><img src="https://img.shields.io/badge/Play_it_now-daastaan--history.vercel.app-c8321f?style=for-the-badge" alt="Play it now"></a>
+</p>
 
-Needs Node.js 20.12 or newer (https://nodejs.org). There are no packages to install.
+---
 
-1. Open Terminal, type `cd ` (with a space), drag this folder in, and press Enter.
-2. Run `cp .env.example .env` and then `open -e .env`
-3. Replace `paste-your-key-here` with your Gemini key from https://aistudio.google.com/apikey and save.
-4. Run `node dev-server.js` and open http://localhost:3000
+At school we learn the dates when empires rose and fell, but rarely why. A textbook gives one map of the Mughal Empire at its largest. It doesn't show how the land grew after each war, or how fast it disappeared.
 
-To make the films open at once, run `node save-stories.js`. Gemini writes the story of each power and a copy is kept in `public/data/stories/`. You can stop it and run it again.
+Daastaan shows both, and then asks a harder question: **what would you have done?** (In Urdu and Persian, a *daastaan* is a long story or tale.)
 
-## Put it online with Vercel
+## What you can do
 
-1. Create a new repository on GitHub, choose "uploading an existing file", and drag in everything that is *inside* this folder. Never upload `.env`. (It is hidden in Finder, so it is normally left out.)
-2. Sign in at https://vercel.com with GitHub, choose Add New > Project, and pick the repository. Leave the framework as "Other" and the build settings empty.
-3. Open Environment Variables and add `GEMINI_API_KEY` with your key as the value.
-4. Press Deploy. Open the link in a private window and try one empire, one strategy and one photo.
+<table>
+  <tr>
+    <td width="50%"><img src="docs/map.jpg" alt="The world map on a laptop and a phone"></td>
+    <td width="50%"><img src="docs/watch.jpg" alt="The Battle of Panipat and the Taj Mahal as animated scenes"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Explore 5,000 years on one map.</b> Drag the slider to see who ruled where in any year from 3000 BCE to 1997. The map also has 86 historical places and 29 paintings.</td>
+    <td valign="top"><b>Watch an empire's whole story.</b> The years run, the land grows and shrinks, and battles, new rulers and disasters are acted out on the map.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/throne.jpg" alt="The verdict on buying tanks in 1739: it backfires, minus 101 years"></td>
+    <td><img src="docs/clash.jpg" alt="The Mughal and Ottoman empires facing each other"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Take the throne.</b> Stop at any moment, give your orders, and the AI judges what would probably have happened. You get three chances. In one game, buying tanks in 1739 cost the Mughals 101 years.</td>
+    <td valign="top"><b>Make any two empires fight.</b> Five rounds and one deciding battle, even if they never met. Then the AI explains how the loser could have won.</td>
+  </tr>
+</table>
 
-If you add or change the key later, redeploy so that it takes effect.
+You can also **add a photo** of a historical place or painting. The AI names it, says how sure it is, and the map flies there.
 
 ## How it works
 
-    Browser (public/)              Server (api/)                       Outside
-    map, film, throne   ----->     1. check the input
-                                   2. fetch the source article  -----> Wikipedia
-                                   3. prompt + JSON schema      -----> Gemini
-                                   4. check and clean the reply
-    acts it out on map  <-----     5. send JSON back
+```mermaid
+flowchart LR
+  A["Browser<br>map, films, game"] -->|request| B["Serverless function<br>checks the input"]
+  B -->|article| C[("Wikipedia")]
+  C --> B
+  B -->|prompt + JSON schema| D{{"Google Gemini"}}
+  D --> B
+  B -->|checked JSON| A
+  E[("Cliopatria<br>real borders")] --> A
+```
 
-| File | What it does |
+The browser never talks to Gemini. Every AI request goes through a serverless function, which holds the API key, fetches the source article, and checks the reply before sending it back.
+
+### Keeping the AI honest
+
+| Risk | What Daastaan does |
 |---|---|
-| `public/data/powers.js` | The 39 powers. |
-| `public/data/land/` | The land of each power, year by year, and its rivals. |
-| `public/js/map.js` | Draws the world, the empires, the marks, and moves the camera. |
-| `public/js/film.js` | Plays the story: runs the years, changes the land, shows each scene. |
-| `public/js/fx.js` | The animated battles, conquests and collapses, the sound and the voice. |
-| `public/js/council.js` | "Save this empire": the timeline, the strategies and the vines. |
-| `public/js/clash.js` | "Clash of empires": the choice, the five rounds and the deciding battle. |
-| `public/data/peaks.js` | The greatest size of each power, worked out from the land files. |
-| `public/js/photo.js` | Makes a photo smaller and sends it to be recognised. |
-| `api/power.js` | Asks for the story of a power. |
-| `api/save.js` | Asks the AI to judge a strategy. |
-| `api/clash.js` | Asks the AI to judge a war between two powers. |
-| `api/photo.js`, `api/locate.js` | Find a place from a photo or a name. |
-| `api/history.js` | The history of one place or painting. |
-| `api/_lib/prompts.js` | Every prompt, and the JSON shape Gemini must reply in. |
-| `api/_lib/story.js` | Asks for the story of a power and checks the reply. |
-| `api/_lib/gemini.js` | Calls Gemini. If one model is slow or busy, it asks another as well. |
-| `save-stories.js` | Saves the stories of all the powers, so that the films open at once. |
+| Invented borders | The AI never draws a map. All borders come from [Cliopatria](https://github.com/Seshat-Global-History-Databank/cliopatria), a research dataset. |
+| Invented history | Gemini is given the Wikipedia article and told to take its facts from it. The source is named on screen. |
+| A judge that always agrees | The prompt says to respect the technology of the time, let rivals react, and not be generous. |
+| Broken replies | Each request has a JSON schema. The server checks the reply and removes events dated before the player's change. |
+| Imagined events mistaken for real ones | Everything imagined is labelled, and imagined land is striped. |
+| Prompt injection | Text from users, photos and articles is marked as information, never as instructions. |
+| A slow or busy model | If one Gemini model doesn't answer in time, the server asks another as well. The first usable reply wins. |
 
-## Questions you may be asked
+In a clash of empires, land and time are measured from the dataset, so the AI can't change those two rounds. It judges the other three.
 
-- **Where do the borders come from?** From Cliopatria, a research dataset by the Seshat Global History Databank. They are approximate. The AI does not draw them.
-- **What does the AI do?** It writes the story from the Wikipedia article, judges the player's strategy, and recognises photos.
-- **How do you stop it making things up?** For real history it is given the Wikipedia article and told to take its facts from it, with a fairly low temperature (0.5 for films, 0.3 for places). The source is named on screen.
-- **Is the AI live?** Judging a strategy, searching for a place and recognising a photo always are. The stories of the powers were written by Gemini earlier and saved, because the real history does not change and the free AI can be slow. A story with no saved copy is asked for live.
-- **How does it judge a strategy?** The server sends what happened before that moment, what came next, the real causes of the fall and the player's order. The prompt tells the AI to think in causes and effects, to let rivals react, and not to be generous. The temperature is 0.9 because this part needs imagination.
-- **How is a clash of empires decided?** There are five rounds. Land and time are measured from the dataset, so the AI cannot change them. The AI judges the army, the money and the rulers from both Wikipedia articles, then picks a winner and explains the deciding battle. The page says which rounds were measured and which were judged.
-- **Is the imagined part true?** No. It is a reasoned guess. Every imagined card is labelled, and imagined land is striped.
-- **Where does the imagined land come from?** The AI picks the year from the empire's own real maps whose size fits best. It never invents borders.
-- **Why is the API key safe?** Only the code in `api/` uses it, and that code runs on the server.
-- **What happens to a photo?** The browser makes it smaller, the server passes it to Gemini, and this app does not save it.
+## Built with
+
+- **AI:** Google Gemini API with structured JSON output
+- **Front end:** plain JavaScript modules, HTML canvas, SVG and CSS, with D3.js for the map
+- **Back end:** six Node.js serverless functions on Vercel
+- **Data:** Cliopatria, Natural Earth, Wikipedia and Wikimedia Commons
+
+There is no framework, no build step and nothing to install from npm.
+
+## Run it yourself
+
+You need [Node.js](https://nodejs.org) 20.12 or newer and a free [Gemini API key](https://aistudio.google.com/apikey).
+
+```bash
+git clone https://github.com/Muhammad-Abbas-Khalil/daastaan.git
+cd daastaan
+cp .env.example .env
+```
+
+Open `.env`, replace `paste-your-key-here` with your key, and start the app:
+
+```bash
+node dev-server.js
+```
+
+Then open <http://localhost:3000>.
+
+To make the films open straight away, run `node save-stories.js`. It saves each empire's story in `public/data/stories/`. You can stop it and run it again later.
+
+### Deploy to Vercel
+
+1. Fork this repository and import it at [vercel.com/new](https://vercel.com/new). Leave the build settings as they are.
+2. Add an environment variable called `GEMINI_API_KEY` with your key.
+3. Press **Deploy**.
+
+Never commit `.env`. It is already listed in `.gitignore`.
+
+## Project structure
+
+```text
+api/                  serverless functions
+  power.js            the story of an empire
+  save.js             judges a player's strategy
+  clash.js            judges a war between two empires
+  photo.js            recognises a photo
+  locate.js           finds a place by name
+  history.js          the history of one place or painting
+  _lib/prompts.js     every prompt and JSON schema
+  _lib/gemini.js      calls Gemini and switches between models
+public/
+  js/map.js           draws the world and moves the camera
+  js/film.js          plays an empire's story
+  js/fx.js            animated scenes, sound and voice
+  js/council.js       "Save this empire"
+  js/clash.js         "Clash of empires"
+  data/               39 empires, 115 places and paintings, borders by year
+dev-server.js         runs the app on your computer
+save-stories.js       saves the stories so films open at once
+```
+
+## Limits
+
+The borders are approximate, and historians disagree about some of them. The stories rely on English Wikipedia and can still contain mistakes, so check important facts. A judged strategy is a reasoned guess that nobody can prove.
 
 ## Credits
 
-Historical borders: Cliopatria, Seshat Global History Databank (CC BY 4.0), https://github.com/Seshat-Global-History-Databank/cliopatria, simplified for the web. Coastlines, rivers and lakes: Natural Earth. Text source and pictures: Wikipedia and Wikimedia Commons. Map maths: D3. Typefaces: Alegreya and Alegreya Sans (SIL Open Font Licence).
+- Historical borders: [Cliopatria](https://github.com/Seshat-Global-History-Databank/cliopatria), Seshat Global History Databank ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), simplified for the web
+- Coastlines, rivers and lakes: [Natural Earth](https://www.naturalearthdata.com)
+- Source text and pictures: Wikipedia and Wikimedia Commons
+- Typefaces: Alegreya and Alegreya Sans (SIL Open Font License)
+
+Made by [Muhammad Abbas Khalil](https://github.com/Muhammad-Abbas-Khalil) as an AI final project, with Claude as an AI coding assistant.
