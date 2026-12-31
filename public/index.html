@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daastaan: watch empires rise and fall, then try to save them</title>
+<meta name="description" content="A living map of the great powers of history. Watch an empire's whole story, see why it fell, then rule in its place and find out whether your strategy would have saved it.">
+<meta name="theme-color" content="#101d4a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/alegreya-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="opening">
+<main id="stage" aria-label="World map of historical powers and places">
+  <svg id="sea" aria-hidden="true"><defs><pattern id="wave" width="56" height="28" patternUnits="userSpaceOnUse"><path d="M0 7q7-6 14 0t14 0t14 0t14 0M-14 21q7-6 14 0t14 0t14 0t14 0t14 0" fill="none" stroke="#5f86d6" stroke-opacity=".42" stroke-width="1.6"/></pattern></defs><rect width="100%" height="100%" fill="url(#wave)"/></svg>
+  <canvas id="map"></canvas>
+  <canvas id="lands"></canvas>
+  <div id="markers"></div>
+  <div id="fx" aria-hidden="true"></div>
+  <div id="shade" aria-hidden="true"></div>
+</main>
+<div class="braid top" aria-hidden="true"></div><div class="braid bottom" aria-hidden="true"></div>
+<div class="roller left" aria-hidden="true"></div><div class="roller right" aria-hidden="true"></div>
+
+<header id="masthead">
+  <svg class="arch" viewBox="0 0 344 130" preserveAspectRatio="none" aria-hidden="true"><path d="M2 131V128C2 74 60 70 104 50C138 36 158 22 172 4C186 22 206 36 240 50C284 70 342 74 342 128V131" /></svg>
+  <div class="title"><svg viewBox="-44 -36 88 64" aria-hidden="true"><path d="M-30 14L-36-16-16-2 0-26 16-2 36-16 30 14z"/><path d="M-30 14h60v9h-60z"/><circle cy="-26" r="4.500"/><circle cx="-36" cy="-16" r="4"/><circle cx="36" cy="-16" r="4"/></svg><h1>Daastaan</h1></div>
+  <p id="intro">Watch the great powers of history rise and fall. Then take the throne and see if you could have saved them.</p>
+  <form id="search" role="search" autocomplete="off">
+    <input id="q" type="search" placeholder="Find an empire or a place" aria-label="Find an empire, a place or a painting" maxlength="80" role="combobox" aria-expanded="false" aria-controls="results">
+    <button type="button" id="camera" aria-label="Find a place from a photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.600"/></svg></button>
+    <ul id="results" role="listbox" hidden></ul>
+  </form>
+  <div id="filters" role="group" aria-label="Show on the map">
+    <button type="button" data-filter="power" aria-pressed="true">Empires</button>
+    <button type="button" data-filter="place" aria-pressed="false">Places</button>
+    <button type="button" data-filter="painting" aria-pressed="false">Paintings</button>
+  </div>
+  <div id="years">
+    <label for="year" id="year-label">Drag to see who ruled the world in any year</label>
+    <input id="year" type="range" min="0" max="100" value="100" step="0.25">
+  </div>
+</header>
+
+<div id="zoom" role="group" aria-label="Zoom">
+  <button type="button" data-zoom="1.8" aria-label="Zoom in">+</button>
+  <button type="button" data-zoom="0.55" aria-label="Zoom out">&minus;</button>
+  <button type="button" data-zoom="0" aria-label="Show the whole world"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c4 4 4 8 0 12M8 2c-4 4-4 8 0 12"/></svg></button>
+</div>
+
+<section id="power" hidden tabindex="-1" aria-label="The story of an empire"></section>
+<div id="life" hidden></div>
+<div id="curtain" hidden></div>
+<aside id="story" hidden tabindex="-1" aria-label="Story of a place"></aside>
+<section id="council" hidden tabindex="-1" aria-label="Save this empire"></section>
+<dialog id="photo" aria-label="Find a place from a photo"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<noscript>Daastaan needs JavaScript to draw its map.</noscript>
+<script src="vendor/d3.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
